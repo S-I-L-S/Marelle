@@ -106,9 +106,13 @@ mod tests {
 
     use super::*;
 
+    /// A runtime whose clock stands still and jumps to the next timer when
+    /// there is nothing else to do. What these tests count then follows from
+    /// the durations alone, however busy the machine that runs them is.
     fn runtime() -> tokio::runtime::Runtime {
         tokio::runtime::Builder::new_current_thread()
             .enable_time()
+            .start_paused(true)
             .build()
             .expect("a runtime with timers")
     }
@@ -148,7 +152,8 @@ mod tests {
             }))
             .expect("no terminal error");
         assert_eq!(waited, Waited::Done(5));
-        assert!(asked.get() >= 2, "the check ran only {} times", asked.get());
+        // At 40, 80 and 120 ms. The work is done at 150, before the next look.
+        assert_eq!(asked.get(), 3);
     }
 
     #[test]

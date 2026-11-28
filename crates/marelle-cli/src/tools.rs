@@ -769,11 +769,13 @@ mod tests {
     use super::*;
     use marelle_config::{Config, Layer};
 
+    /// Settings that allow exactly `root`. The serialiser writes the list,
+    /// because the backslashes of a Windows path are escapes in it.
     fn config(root: &Path) -> Config {
         let mut config = Config::new();
-        config.set(Layer::Default, "permissions.allowed_paths", "[\".\"]");
+        let allowed = serde_json::to_string(&[root.to_string_lossy()]).unwrap();
+        config.set(Layer::Default, "permissions.allowed_paths", allowed);
         config.set(Layer::Default, "permissions.denied_paths", "[]");
-        let _ = root;
         config
     }
 
@@ -807,13 +809,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("marelle-tools-nested-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
-        let mut config = Config::new();
-        config.set(
-            Layer::Default,
-            "permissions.allowed_paths",
-            format!("[\"{}\"]", dir.display()),
-        );
-        config.set(Layer::Default, "permissions.denied_paths", "[]");
+        let config = config(&dir);
         let target = dir.join("new").join("nested").join("file.txt");
         let args = json!({"path": target.to_string_lossy(), "content": "created"});
         write_file(&args, &config).unwrap();
@@ -829,13 +825,7 @@ mod tests {
         let path = dir.join("large.txt");
         fs::write(&path, vec![b'x'; MAX_FILE_BYTES as usize + 1]).unwrap();
 
-        let mut config = Config::new();
-        config.set(
-            Layer::Default,
-            "permissions.allowed_paths",
-            format!("[\"{}\"]", dir.display()),
-        );
-        config.set(Layer::Default, "permissions.denied_paths", "[]");
+        let config = config(&dir);
 
         let edit_args = json!({"path": path.to_string_lossy(), "old": "x", "new": "y"});
         assert!(
@@ -861,13 +851,7 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let path = dir.join("sample.txt");
         fs::write(&path, "one one").unwrap();
-        let mut config = Config::new();
-        config.set(
-            Layer::Default,
-            "permissions.allowed_paths",
-            format!("[\"{}\"]", dir.display()),
-        );
-        config.set(Layer::Default, "permissions.denied_paths", "[]");
+        let config = config(&dir);
         let args = json!({"path": path.to_string_lossy(), "old": "one", "new": "two"});
         assert!(
             edit_file(&args, &config)
