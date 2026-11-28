@@ -25,6 +25,8 @@ unicode-width.workspace = true
 
 [dev-dependencies]
 marelle-testkit.workspace = true
+# The paused clock, for tests that count what happens while waiting.
+tokio = { workspace = true, features = ["test-util"] }
 
 [lints]
 workspace = true
